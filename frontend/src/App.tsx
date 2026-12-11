@@ -226,12 +226,6 @@ export function App() {
                     ⚠ Los días marcados con ⚠ usan pasos de 6 h (solo pasadas de 00 y 12 UTC) y son más inciertos; los valores horarios se interpolan.
                   </div>
                 )}
-                {lowRes &&
-                  forecast.warnings.map((w) => (
-                    <div key={w} className="banner info">
-                      {w}
-                    </div>
-                  ))}
               </section>
 
               <DaySummary days={visible} active={mapDay} onSelect={setMapDay} />
@@ -252,7 +246,11 @@ export function App() {
                   ))}
                 </div>
                 <h3>{activeTab.title}</h3>
-                <Chart option={options[tab]} height={chartHeight} />
+                <div className="chart-scroll">
+                  <div style={{ minWidth: Math.max(560, days * 130) }}>
+                    <Chart option={options[tab]} height={chartHeight} />
+                  </div>
+                </div>
                 {tab === 'fog' && <div className="muted small">Índice heurístico (no existe visibilidad en los datos abiertos).</div>}
                 {tab === 'precip' && (
                   <Legend

@@ -102,11 +102,11 @@ describe('App', () => {
     expect(screen.queryByText(/pasos de 6 h/)).not.toBeInTheDocument();
   });
 
-  it('shows server warnings only when low-resolution days are visible', async () => {
+  it('shows a single reliability banner when low-resolution days are visible', async () => {
     const user = await openGranada();
-    expect(screen.queryByText('aviso del servidor')).not.toBeInTheDocument();
     await user.click(within(screen.getByRole('group', { name: 'Días de previsión' })).getByRole('button', { name: '7' }));
-    expect(screen.getByText('aviso del servidor')).toBeInTheDocument();
+    expect(screen.getAllByText(/pasos de 6 h/)).toHaveLength(1);
+    expect(screen.queryByText('aviso del servidor')).not.toBeInTheDocument();
   });
 
   it('shows the error returned by the forecast API', async () => {
