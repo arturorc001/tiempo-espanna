@@ -7,10 +7,13 @@ import es.tiempo.forecast.OverviewService;
 import es.tiempo.geo.GeoService;
 import es.tiempo.geo.Municipality;
 import es.tiempo.geo.Province;
+import es.tiempo.synoptic.SynopticService;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -38,8 +41,11 @@ public class ApiController {
     private final ForecastService forecasts;
     private final DatasetHolder holder;
     private final OverviewService overview;
+    private final SynopticService synoptic;
 
-    public ApiController(GeoService geo, ForecastService forecasts, DatasetHolder holder, OverviewService overview) {
+    public ApiController(GeoService geo, ForecastService forecasts, DatasetHolder holder, OverviewService overview,
+                         SynopticService synoptic) {
+        this.synoptic = synoptic;
         this.overview = overview;
         this.geo = geo;
         this.forecasts = forecasts;
@@ -55,6 +61,12 @@ public class ApiController {
     @GetMapping("/overview")
     public List<OverviewService.ProvinceOverview> overview() {
         return overview.overview();
+    }
+
+    @GetMapping("/synoptic")
+    public SynopticService.Chart synoptic(
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
+        return synoptic.chart(date);
     }
 
     @GetMapping("/provinces")

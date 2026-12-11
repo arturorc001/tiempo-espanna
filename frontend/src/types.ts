@@ -77,3 +77,29 @@ export interface ProvinceOverview {
   municipality: string;
   days: OverviewDay[];
 }
+
+export interface PressureCenter {
+  type: 'A' | 'B';
+  lat: number;
+  lon: number;
+  hPa: number;
+}
+
+export interface FrontLine {
+  type: 'cold' | 'warm' | 'stationary';
+  /** [lon, lat]; el lado hacia el que avanza queda a la izquierda del recorrido. */
+  points: [number, number][];
+}
+
+export interface SynopticChart {
+  runTime: string;
+  validTime: string;
+  north: number;
+  west: number;
+  step: number;
+  ni: number;
+  nj: number;
+  msl: number[];
+  centers: PressureCenter[];
+  fronts: FrontLine[];
+}

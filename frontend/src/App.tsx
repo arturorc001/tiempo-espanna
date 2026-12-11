@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { api } from './api';
 import type { Forecast, MunicipalityItem, ProvinceOverview, Status } from './types';
 import { SpainMap } from './components/SpainMap';
+import { SynopticMap } from './components/SynopticMap';
 import { MunicipalitySearch } from './components/MunicipalitySearch';
 import { DaySummary } from './components/DaySummary';
 import { Chart } from './charts/Chart';
@@ -170,6 +171,7 @@ export function App() {
                 </div>
               </div>
             )}
+            <SynopticMap date={mapDates[mapDay] ?? null} />
           </section>
           {province && (
             <section className="card">

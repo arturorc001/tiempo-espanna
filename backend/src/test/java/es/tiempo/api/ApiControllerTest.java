@@ -35,6 +35,27 @@ class ApiControllerTest {
     @MockBean
     es.tiempo.forecast.OverviewService overview;
 
+    @MockBean
+    es.tiempo.synoptic.SynopticService synoptic;
+
+    @Test
+    void synopticReturnsChart() throws Exception {
+        final java.time.LocalDate d = java.time.LocalDate.of(2026, 12, 11);
+        when(synoptic.chart(d)).thenReturn(new es.tiempo.synoptic.SynopticService.Chart(Instant.parse("2026-12-11T00:00:00Z"),
+                Instant.parse("2026-12-11T12:00:00Z"), 72, -65, 0.5, 2, 1, new double[] {1010, 1012},
+                List.of(new es.tiempo.synoptic.FrontAnalyzer.Center("B", 50, -10, 990)), List.of()));
+        mvc.perform(get("/api/synoptic").param("date", "2026-12-11")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.centers[0].type").value("B"))
+                .andExpect(jsonPath("$.msl.length()").value(2));
+    }
+
+    @Test
+    void synopticErrorsMapTo400And503() throws Exception {
+        mvc.perform(get("/api/synoptic")).andExpect(status().isBadRequest());
+        when(synoptic.chart(any())).thenThrow(new DataNotReadyException());
+        mvc.perform(get("/api/synoptic").param("date", "2026-12-11")).andExpect(status().isServiceUnavailable());
+    }
+
     @Test
     void overviewReturnsProvinceSummaries() throws Exception {
         when(overview.overview()).thenReturn(List.of(new es.tiempo.forecast.OverviewService.ProvinceOverview(

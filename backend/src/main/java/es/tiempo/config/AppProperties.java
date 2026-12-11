@@ -10,7 +10,19 @@ public record AppProperties(
         @DefaultValue Ecmwf ecmwf,
         @DefaultValue Grid grid,
         @DefaultValue Ingest ingest,
+        @DefaultValue Synoptic synoptic,
         @DefaultValue Cors cors) {
+
+    /** Dominio (Atlántico Norte y Europa) y rejilla de 0,5° del mapa sinóptico de frentes inferidos. */
+    public record Synoptic(
+            @DefaultValue("true") boolean enabled,
+            @DefaultValue("72.0") double north,
+            @DefaultValue("20.0") double south,
+            @DefaultValue("-65.0") double west,
+            @DefaultValue("50.0") double east,
+            @DefaultValue("0.5") double step) {
+    }
+
 
     public record Ecmwf(
             @DefaultValue("https://data.ecmwf.int/forecasts") String baseUrl,

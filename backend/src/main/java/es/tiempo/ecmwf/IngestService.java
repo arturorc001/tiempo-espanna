@@ -6,6 +6,7 @@ import es.tiempo.forecast.DatasetHolder;
 import es.tiempo.forecast.ForecastStore;
 import es.tiempo.grib.Grib2Field;
 import es.tiempo.grib.Grib2Reader;
+import es.tiempo.synoptic.SynopticIngestService;
 import java.io.IOException;
 import java.time.Duration;
 import java.time.Instant;
@@ -41,13 +42,16 @@ public class IngestService {
     private final ForecastStore store;
     private final DatasetHolder holder;
     private final AppProperties props;
+    private final SynopticIngestService synoptic;
     private final ReentrantLock lock = new ReentrantLock();
 
-    public IngestService(EcmwfClient client, ForecastStore store, DatasetHolder holder, AppProperties props) {
+    public IngestService(EcmwfClient client, ForecastStore store, DatasetHolder holder, AppProperties props,
+                         SynopticIngestService synoptic) {
         this.client = client;
         this.store = store;
         this.holder = holder;
         this.props = props;
+        this.synoptic = synoptic;
     }
 
     @EventListener(ApplicationReadyEvent.class)
@@ -78,6 +82,34 @@ public class IngestService {
             return;
         }
         try {
+            pollRuns();
+            ensureSynoptic();
+        } catch (Exception e) {
+            if (e instanceof InterruptedException) {
+                Thread.currentThread().interrupt();
+            }
+            log.error("Error al ingerir pasada de ECMWF", e);
+        } finally {
+            lock.unlock();
+        }
+    }
+
+    private void ensureSynoptic() throws InterruptedException {
+        final Optional<Instant> run = holder.get().map(d -> d.runTime());
+        if (run.isEmpty()) {
+            return;
+        }
+        try {
+            synoptic.ensure(run.get());
+        } catch (InterruptedException e) {
+            throw e;
+        } catch (Exception e) {
+            log.error("Error al ingerir campos sinópticos", e);
+        }
+    }
+
+    private void pollRuns() throws Exception {
+        {
             for (Instant run : candidateRuns(Instant.now())) {
                 final Optional<Instant> current = holder.get().map(d -> d.runTime());
                 if (current.isPresent() && !run.isAfter(current.get())) {
@@ -93,13 +125,6 @@ public class IngestService {
                 }
             }
             log.info("No hay ninguna pasada nueva disponible");
-        } catch (Exception e) {
-            if (e instanceof InterruptedException) {
-                Thread.currentThread().interrupt();
-            }
-            log.error("Error al ingerir pasada de ECMWF", e);
-        } finally {
-            lock.unlock();
         }
     }
 

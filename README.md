@@ -29,6 +29,7 @@ cd frontend && npm test        # Vitest + Testing Library: mapa, buscador, gráf
 - `GET /api/provinces/{code}/municipalities?q=&limit=`
 - `GET /api/municipalities/{ine}/forecast?days=1..7`
 - `GET /api/overview` — tmín/tmáx/lluvia de 7 días en la capital de cada provincia (colorea el mapa)
+- `GET /api/synoptic?date=YYYY-MM-DD` — isobaras (MSL), centros A/B y frentes inferidos a las 12 UTC del día. Los frentes se infieren automáticamente (parámetro térmico de frente sobre Tw a 850 hPa + viento a 850 hPa); es una aproximación, sin oclusiones ni análisis de meteorólogo. Dominio 72–20°N, 65°W–50°E a 0,5°.
 
 ## Notas del modelo
 

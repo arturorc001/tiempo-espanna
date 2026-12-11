@@ -28,7 +28,7 @@ public class EcmwfClient {
     private static final DateTimeFormatter HOUR = DateTimeFormatter.ofPattern("HH").withZone(ZoneOffset.UTC);
     private static final int RETRIES = 4;
 
-    public record IndexEntry(String param, String levtype, long offset, long length) {
+    public record IndexEntry(String param, String levtype, String levelist, long offset, long length) {
     }
 
     private final AppProperties.Ecmwf cfg;
@@ -77,7 +77,7 @@ public class EcmwfClient {
             }
             final JsonNode n = mapper.readTree(line);
             entries.add(new IndexEntry(n.path("param").asText(), n.path("levtype").asText(),
-                    n.path("_offset").asLong(), n.path("_length").asLong()));
+                                n.path("levelist").asText(""),                    n.path("_offset").asLong(), n.path("_length").asLong()));
         }
         return Optional.of(entries);
     }
