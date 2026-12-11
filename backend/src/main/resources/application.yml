@@ -1,0 +1,28 @@
+spring:
+  application:
+    name: tiempo-espanna
+  datasource:
+    url: jdbc:h2:file:./data/tiempo;AUTO_SERVER=FALSE
+    username: sa
+    password: ""
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:schema.sql
+  jackson:
+    default-property-inclusion: non_null
+
+server:
+  port: 8080
+  compression:
+    enabled: true
+
+app:
+  ecmwf:
+    base-url: https://data.ecmwf.int/forecasts
+    run-hours: [0, 12]
+    max-step: 192
+  ingest:
+    enabled: true
+    poll-interval: PT10M
+    keep-runs: 2

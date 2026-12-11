@@ -1,0 +1,53 @@
+codigo;nombre;zona
+01;Araba/Álava;Europe/Madrid
+02;Albacete;Europe/Madrid
+03;Alicante/Alacant;Europe/Madrid
+04;Almería;Europe/Madrid
+05;Ávila;Europe/Madrid
+06;Badajoz;Europe/Madrid
+07;Illes Balears;Europe/Madrid
+08;Barcelona;Europe/Madrid
+09;Burgos;Europe/Madrid
+10;Cáceres;Europe/Madrid
+11;Cádiz;Europe/Madrid
+12;Castellón/Castelló;Europe/Madrid
+13;Ciudad Real;Europe/Madrid
+14;Córdoba;Europe/Madrid
+15;A Coruña;Europe/Madrid
+16;Cuenca;Europe/Madrid
+17;Girona;Europe/Madrid
+18;Granada;Europe/Madrid
+19;Guadalajara;Europe/Madrid
+20;Gipuzkoa;Europe/Madrid
+21;Huelva;Europe/Madrid
+22;Huesca;Europe/Madrid
+23;Jaén;Europe/Madrid
+24;León;Europe/Madrid
+25;Lleida;Europe/Madrid
+26;La Rioja;Europe/Madrid
+27;Lugo;Europe/Madrid
+28;Madrid;Europe/Madrid
+29;Málaga;Europe/Madrid
+30;Murcia;Europe/Madrid
+31;Navarra;Europe/Madrid
+32;Ourense;Europe/Madrid
+33;Asturias;Europe/Madrid
+34;Palencia;Europe/Madrid
+35;Las Palmas;Atlantic/Canary
+36;Pontevedra;Europe/Madrid
+37;Salamanca;Europe/Madrid
+38;Santa Cruz de Tenerife;Atlantic/Canary
+39;Cantabria;Europe/Madrid
+40;Segovia;Europe/Madrid
+41;Sevilla;Europe/Madrid
+42;Soria;Europe/Madrid
+43;Tarragona;Europe/Madrid
+44;Teruel;Europe/Madrid
+45;Toledo;Europe/Madrid
+46;València/Valencia;Europe/Madrid
+47;Valladolid;Europe/Madrid
+48;Bizkaia;Europe/Madrid
+49;Zamora;Europe/Madrid
+50;Zaragoza;Europe/Madrid
+51;Ceuta;Europe/Madrid
+52;Melilla;Europe/Madrid
