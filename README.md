@@ -15,6 +15,13 @@ cd frontend && npm install && npm run dev   # http://localhost:5173 (proxy /api 
 
 Enlace directo a un municipio: `http://localhost:5173/?ine=18087`.
 
+## Tests
+
+```
+cd backend  && mvn test        # JUnit: rejilla, municipios, lógica de previsión, API REST, decodificador GRIB2
+cd frontend && npm test        # Vitest + Testing Library: mapa, buscador, gráficos, App
+```
+
 ## API
 
 - `GET /api/status`
