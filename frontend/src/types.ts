@@ -63,3 +63,17 @@ export interface Status {
   ready: boolean;
   runTime?: string;
 }
+
+export interface OverviewDay {
+  date: string;
+  tempMin: number;
+  tempMax: number;
+  precipTotalMm: number;
+}
+
+export interface ProvinceOverview {
+  code: string;
+  name: string;
+  municipality: string;
+  days: OverviewDay[];
+}

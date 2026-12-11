@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { api } from './api';
-import type { Forecast, MunicipalityItem, Status } from './types';
+import type { Forecast, MunicipalityItem, ProvinceOverview, Status } from './types';
 import { SpainMap } from './components/SpainMap';
 import { MunicipalitySearch } from './components/MunicipalitySearch';
+import { DaySummary } from './components/DaySummary';
 import { Chart } from './charts/Chart';
+import { TEMP_GRADIENT, TEMP_MAX, TEMP_MIN, shortDay } from './lib/weather';
 import {
   PRECIP_COLORS,
   SECTORS,
@@ -15,6 +17,16 @@ import {
   temperatureOption,
   windOption,
 } from './charts/options';
+
+type TabId = 'temp' | 'fog' | 'precip' | 'sky' | 'wind';
+
+const TABS: { id: TabId; label: string; title: string }[] = [
+  { id: 'temp', label: 'Temperatura', title: 'Temperatura (°C)' },
+  { id: 'fog', label: 'Niebla', title: 'Probabilidad de niebla (%)' },
+  { id: 'precip', label: 'Lluvia', title: 'Precipitación (mm/h) y total diario' },
+  { id: 'sky', label: 'Cielo', title: 'Estado del cielo' },
+  { id: 'wind', label: 'Viento', title: 'Viento (km/h) y dirección de procedencia' },
+];
 
 function Legend({ items }: { items: [string, string][] }) {
   return (
@@ -30,6 +42,7 @@ function Legend({ items }: { items: [string, string][] }) {
 
 export function App() {
   const [status, setStatus] = useState<Status | null>(null);
+  const [overview, setOverview] = useState<ProvinceOverview[] | null>(null);
   const [province, setProvince] = useState<{ code: string; name: string } | null>(null);
   const [muni, setMuni] = useState<MunicipalityItem | null>(() => {
     const ine = new URLSearchParams(location.search).get('ine');
@@ -39,9 +52,12 @@ export function App() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [days, setDays] = useState(3);
+  const [tab, setTab] = useState<TabId>('temp');
+  const [mapDay, setMapDay] = useState(0);
 
   useEffect(() => {
     api.status().then(setStatus).catch(() => setStatus({ ready: false }));
+    api.overview().then(setOverview).catch(() => setOverview(null));
   }, []);
 
   useEffect(() => {
@@ -74,28 +90,87 @@ export function App() {
     [visible],
   );
 
+  const mapDates = overview?.[0]?.days.map((d) => d.date) ?? [];
+  const values = useMemo(() => {
+    if (!overview) return undefined;
+    const out: Record<string, number> = {};
+    for (const p of overview) {
+      const d = p.days[mapDay];
+      if (d) out[p.code] = d.tempMax;
+    }
+    return out;
+  }, [overview, mapDay]);
+
   const m = forecast?.municipality;
-  const chartHeight = 280;
+  const marker = m ? { lat: m.lat, lon: m.lon } : null;
+  const activeTab = TABS.find((t) => t.id === tab)!;
+  const chartHeight = 380;
 
   return (
     <div className="app">
-      <header>
-        <h1>Tiempo España</h1>
-        <span className="muted">ECMWF IFS 0,25° · datos abiertos</span>
-        {status?.ready === false && <span className="badge warn">Datos del modelo aún no disponibles</span>}
-        {status?.runTime && <span className="badge">Pasada: {new Date(status.runTime).toLocaleString('es-ES')}</span>}
+      <header className="topbar">
+        <div className="brand">
+          <span className="logo" aria-hidden>
+            ⛅
+          </span>
+          <div>
+            <h1>Tiempo España</h1>
+            <span className="muted small">ECMWF IFS 0,25° · datos abiertos</span>
+          </div>
+        </div>
+        <div className="status">
+          {status === null ? (
+            <span className="badge">Conectando…</span>
+          ) : status.ready ? (
+            <span className="badge ok">
+              <i className="dot" /> Modelo actualizado
+              {status.runTime && <> · pasada {new Date(status.runTime).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' })}</>}
+            </span>
+          ) : (
+            <span className="badge warn">
+              <i className="dot" /> Datos del modelo aún no disponibles
+            </span>
+          )}
+        </div>
       </header>
 
       <div className="layout">
         <aside>
-          <SpainMap
-            selected={province?.code ?? null}
-            onSelect={(code, name) => {
-              setProvince({ code, name });
-              setMuni(null);
-              setForecast(null);
-            }}
-          />
+          <section className="card map-card">
+            <div className="card-head">
+              <h2>Máximas por provincia</h2>
+              <span className="muted small">capital de provincia</span>
+            </div>
+            {mapDates.length > 0 && (
+              <div className="chips" role="group" aria-label="Día del mapa">
+                {mapDates.map((date, i) => (
+                  <button key={date} type="button" className={'chip' + (i === mapDay ? ' on' : '')} onClick={() => setMapDay(i)}>
+                    {i === 0 ? 'Hoy' : shortDay(date).weekday}
+                  </button>
+                ))}
+              </div>
+            )}
+            <SpainMap
+              selected={province?.code ?? null}
+              values={values}
+              marker={marker}
+              onSelect={(code, name) => {
+                setProvince({ code, name });
+                setMuni(null);
+                setForecast(null);
+              }}
+            />
+            {values && (
+              <div className="scale">
+                <div className="scale-bar" style={{ background: TEMP_GRADIENT }} />
+                <div className="scale-labels">
+                  <span>{TEMP_MIN} °C</span>
+                  <span>{Math.round((TEMP_MIN + TEMP_MAX) / 2)} °C</span>
+                  <span>{TEMP_MAX} °C</span>
+                </div>
+              </div>
+            )}
+          </section>
           {province && (
             <section className="card">
               <h2>{province.name}</h2>
@@ -105,8 +180,19 @@ export function App() {
         </aside>
 
         <main>
-          {!muni && <div className="card placeholder">Elige una provincia en el mapa y busca un municipio.</div>}
-          {loading && <div className="card">Cargando previsión…</div>}
+          {!muni && (
+            <div className="card placeholder">
+              <span className="big" aria-hidden>
+                🗺️
+              </span>
+              <p>Elige una provincia en el mapa y busca un municipio para ver su previsión.</p>
+            </div>
+          )}
+          {loading && (
+            <div className="card skeleton" aria-busy="true">
+              Cargando previsión…
+            </div>
+          )}
           {error && <div className="card error">{error}</div>}
 
           {muni && forecast && m && options && (
@@ -114,22 +200,25 @@ export function App() {
               <section className="card">
                 <div className="row">
                   <div>
-                    <h2>
+                    <h2 className="muni-title">
                       {m.name} <span className="muted">({m.province})</span>
                     </h2>
-                    <div className="muted small">
-                      Altitud {Math.round(m.altitude)} m · altitud del modelo {Math.round(m.modelAltitude)} m · corrección de temperatura{' '}
-                      {m.temperatureAdjustment >= 0 ? '+' : ''}
-                      {m.temperatureAdjustment.toFixed(1)} °C · pasada {new Date(forecast.run.runTime).toLocaleString('es-ES')}
+                    <div className="chips-info">
+                      <span className="info-chip">⛰ {Math.round(m.altitude)} m</span>
+                      <span className="info-chip">Modelo {Math.round(m.modelAltitude)} m</span>
+                      <span className="info-chip">
+                        Corrección {m.temperatureAdjustment >= 0 ? '+' : ''}
+                        {m.temperatureAdjustment.toFixed(1)} °C
+                      </span>
                     </div>
                   </div>
-                  <div className="days" role="group" aria-label="Días de previsión">
+                  <div className="segmented" role="group" aria-label="Días de previsión">
                     {[1, 2, 3, 4, 5, 6, 7].map((n) => (
-                      <button key={n} className={n === days ? 'on' : ''} onClick={() => setDays(n)}>
+                      <button key={n} type="button" className={n === days ? 'on' : ''} onClick={() => setDays(n)}>
                         {n}
                       </button>
                     ))}
-                    <span className="muted small">días</span>
+                    <span className="muted small seg-label">días</span>
                   </div>
                 </div>
                 {lowRes && (
@@ -137,49 +226,58 @@ export function App() {
                     ⚠ Los días marcados con ⚠ usan pasos de 6 h (solo pasadas de 00 y 12 UTC) y son más inciertos; los valores horarios se interpolan.
                   </div>
                 )}
-                {forecast.warnings.map((w) => (
-                  <div key={w} className="banner info">
-                    {w}
-                  </div>
-                ))}
+                {lowRes &&
+                  forecast.warnings.map((w) => (
+                    <div key={w} className="banner info">
+                      {w}
+                    </div>
+                  ))}
               </section>
 
+              <DaySummary days={visible} active={mapDay} onSelect={setMapDay} />
+
               <section className="card">
-                <h3>Temperatura (°C)</h3>
-                <Chart option={options.temp} height={chartHeight} />
-              </section>
-              <section className="card">
-                <h3>Probabilidad de niebla (%)</h3>
-                <Chart option={options.fog} height={chartHeight} />
-                <div className="muted small">Índice heurístico (no existe visibilidad en los datos abiertos).</div>
-              </section>
-              <section className="card">
-                <h3>Precipitación (mm/h) y total diario</h3>
-                <Chart option={options.precip} height={chartHeight} />
-                <Legend
-                  items={[
-                    ['Lluvia', PRECIP_COLORS.rain],
-                    ['Nieve', PRECIP_COLORS.snow],
-                    ['Aguanieve', PRECIP_COLORS.sleet],
-                  ]}
-                />
-              </section>
-              <section className="card">
-                <h3>Estado del cielo</h3>
-                <Chart option={options.sky} height={chartHeight} />
-                <Legend
-                  items={[
-                    ['Despejado', SKY_COLORS.CLEAR],
-                    ['Claros y nubes', SKY_COLORS.PARTLY_CLOUDY],
-                    ['Cubierto', SKY_COLORS.OVERCAST],
-                  ]}
-                />
-              </section>
-              <section className="card">
-                <h3>Viento (km/h) y dirección de procedencia</h3>
-                <Chart option={options.wind} height={chartHeight} />
-                <Legend items={SECTORS.map((s) => [s, SECTOR_COLORS[s]] as [string, string])} />
-                <div className="muted small">Las flechas indican hacia dónde sopla el viento.</div>
+                <div className="tabs" role="tablist" aria-label="Gráficos">
+                  {TABS.map((t) => (
+                    <button
+                      key={t.id}
+                      role="tab"
+                      type="button"
+                      aria-selected={t.id === tab}
+                      className={t.id === tab ? 'on' : ''}
+                      onClick={() => setTab(t.id)}
+                    >
+                      {t.label}
+                    </button>
+                  ))}
+                </div>
+                <h3>{activeTab.title}</h3>
+                <Chart option={options[tab]} height={chartHeight} />
+                {tab === 'fog' && <div className="muted small">Índice heurístico (no existe visibilidad en los datos abiertos).</div>}
+                {tab === 'precip' && (
+                  <Legend
+                    items={[
+                      ['Lluvia', PRECIP_COLORS.rain],
+                      ['Nieve', PRECIP_COLORS.snow],
+                      ['Aguanieve', PRECIP_COLORS.sleet],
+                    ]}
+                  />
+                )}
+                {tab === 'sky' && (
+                  <Legend
+                    items={[
+                      ['Despejado', SKY_COLORS.CLEAR],
+                      ['Claros y nubes', SKY_COLORS.PARTLY_CLOUDY],
+                      ['Cubierto', SKY_COLORS.OVERCAST],
+                    ]}
+                  />
+                )}
+                {tab === 'wind' && (
+                  <>
+                    <Legend items={SECTORS.map((s) => [s, SECTOR_COLORS[s]] as [string, string])} />
+                    <div className="muted small">Las flechas indican hacia dónde sopla el viento.</div>
+                  </>
+                )}
               </section>
             </>
           )}

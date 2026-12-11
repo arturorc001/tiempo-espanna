@@ -73,6 +73,17 @@ class GeoServiceTest {
     }
 
     @Test
+    void everyProvinceHasACapitalInsideItself() {
+        for (Province p : geo.provinces()) {
+            final Municipality c = geo.capital(p.code()).orElse(null);
+            assertThat(c).as("capital de %s", p.name()).isNotNull();
+            assertThat(c.provinceCode()).isEqualTo(p.code());
+        }
+        assertThat(geo.capital("18").orElseThrow().name()).isEqualTo("Granada");
+        assertThat(geo.capital("38").orElseThrow().name()).contains("Tenerife");
+    }
+
+    @Test
     void normalizeStripsDiacritics() {
         assertThat(GeoService.normalize("  Ñandú Á ")).isEqualTo("nandu a");
     }

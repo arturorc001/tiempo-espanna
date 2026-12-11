@@ -28,7 +28,7 @@ public class GeoService {
     private final Map<String, String> normalizedNames = new HashMap<>();
 
     @PostConstruct
-    void load() throws IOException {
+    public void load() throws IOException {
         for (String[] c : readCsv("data/provincias.csv")) {
             provinces.put(c[0], new Province(c[0], c[1], ZoneId.of(c[2])));
         }
@@ -53,6 +53,26 @@ public class GeoService {
     public Optional<Municipality> municipality(String ine) {
         return Optional.ofNullable(municipalities.get(ine));
     }
+
+    /** Capital de provincia, usada como punto representativo del mapa de calor. */
+    public Optional<Municipality> capital(String provinceCode) {
+        return Optional.ofNullable(CAPITALS.get(provinceCode)).flatMap(this::municipality);
+    }
+
+    private static final Map<String, String> CAPITALS = Map.ofEntries(
+            Map.entry("01", "01059"), Map.entry("02", "02003"), Map.entry("03", "03014"), Map.entry("04", "04013"),
+            Map.entry("05", "05019"), Map.entry("06", "06015"), Map.entry("07", "07040"), Map.entry("08", "08019"),
+            Map.entry("09", "09059"), Map.entry("10", "10037"), Map.entry("11", "11012"), Map.entry("12", "12040"),
+            Map.entry("13", "13034"), Map.entry("14", "14021"), Map.entry("15", "15030"), Map.entry("16", "16078"),
+            Map.entry("17", "17079"), Map.entry("18", "18087"), Map.entry("19", "19130"), Map.entry("20", "20069"),
+            Map.entry("21", "21041"), Map.entry("22", "22125"), Map.entry("23", "23050"), Map.entry("24", "24089"),
+            Map.entry("25", "25120"), Map.entry("26", "26089"), Map.entry("27", "27028"), Map.entry("28", "28079"),
+            Map.entry("29", "29067"), Map.entry("30", "30030"), Map.entry("31", "31201"), Map.entry("32", "32054"),
+            Map.entry("33", "33044"), Map.entry("34", "34120"), Map.entry("35", "35016"), Map.entry("36", "36038"),
+            Map.entry("37", "37274"), Map.entry("38", "38038"), Map.entry("39", "39075"), Map.entry("40", "40194"),
+            Map.entry("41", "41091"), Map.entry("42", "42173"), Map.entry("43", "43148"), Map.entry("44", "44216"),
+            Map.entry("45", "45168"), Map.entry("46", "46250"), Map.entry("47", "47186"), Map.entry("48", "48020"),
+            Map.entry("49", "49275"), Map.entry("50", "50297"), Map.entry("51", "51001"), Map.entry("52", "52001"));
 
     /** Municipios de una provincia cuyo nombre empieza o contiene el texto buscado (sin acentos). */
     public List<Municipality> search(String provinceCode, String query, int limit) {

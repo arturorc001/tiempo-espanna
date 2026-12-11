@@ -3,6 +3,7 @@ package es.tiempo.api;
 import es.tiempo.forecast.DatasetHolder;
 import es.tiempo.forecast.ForecastResult;
 import es.tiempo.forecast.ForecastService;
+import es.tiempo.forecast.OverviewService;
 import es.tiempo.geo.GeoService;
 import es.tiempo.geo.Municipality;
 import es.tiempo.geo.Province;
@@ -36,8 +37,10 @@ public class ApiController {
     private final GeoService geo;
     private final ForecastService forecasts;
     private final DatasetHolder holder;
+    private final OverviewService overview;
 
-    public ApiController(GeoService geo, ForecastService forecasts, DatasetHolder holder) {
+    public ApiController(GeoService geo, ForecastService forecasts, DatasetHolder holder, OverviewService overview) {
+        this.overview = overview;
         this.geo = geo;
         this.forecasts = forecasts;
         this.holder = holder;
@@ -47,6 +50,11 @@ public class ApiController {
     public StatusDto status() {
         return holder.get().map(d -> new StatusDto(true, d.runTime(), d.maxStep()))
                 .orElse(new StatusDto(false, null, null));
+    }
+
+    @GetMapping("/overview")
+    public List<OverviewService.ProvinceOverview> overview() {
+        return overview.overview();
     }
 
     @GetMapping("/provinces")

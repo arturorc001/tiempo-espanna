@@ -1,4 +1,4 @@
-import type { Forecast, MunicipalityItem, Province, Status } from './types';
+import type { Forecast, MunicipalityItem, Province, ProvinceOverview, Status } from './types';
 
 async function get<T>(url: string, signal?: AbortSignal): Promise<T> {
   const res = await fetch(url, { signal });
@@ -16,6 +16,7 @@ async function get<T>(url: string, signal?: AbortSignal): Promise<T> {
 
 export const api = {
   status: () => get<Status>('/api/status'),
+  overview: () => get<ProvinceOverview[]>('/api/overview'),
   provinces: () => get<Province[]>('/api/provinces'),
   municipalities: (province: string, q: string, signal?: AbortSignal) =>
     get<MunicipalityItem[]>(

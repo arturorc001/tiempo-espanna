@@ -34,6 +34,18 @@ describe('SpainMap', () => {
     expect(onSelect).toHaveBeenLastCalledWith('38', expect.stringMatching(/Tenerife/));
   });
 
+  it('colours provinces by value and draws the municipality marker', async () => {
+    const { container } = render(
+      <SpainMap selected={null} onSelect={() => {}} values={{ '18': 35, '27': -5 }} marker={{ lat: 37.18, lon: -3.6 }} />,
+    );
+    await waitFor(() => expect(container.querySelectorAll('path.prov').length).toBeGreaterThan(0));
+    const fill = (name: string) =>
+      (([...container.querySelectorAll('path.prov')].find((p) => p.textContent === name) as SVGElement).style.fill);
+    expect(fill('Granada')).not.toBe('');
+    expect(fill('Granada')).not.toBe(fill('Lugo'));
+    expect(container.querySelector('g.pin')).not.toBeNull();
+  });
+
   it('highlights the selected province and shows the hovered name', async () => {
     const user = userEvent.setup();
     const { container } = render(<SpainMap selected="18" onSelect={() => {}} />);

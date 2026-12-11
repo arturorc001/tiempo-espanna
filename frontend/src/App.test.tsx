@@ -19,13 +19,14 @@ vi.mock('./components/SpainMap', () => ({
 }));
 
 vi.mock('./api', () => ({
-  api: { status: vi.fn(), provinces: vi.fn(), municipalities: vi.fn(), forecast: vi.fn() },
+  api: { status: vi.fn(), overview: vi.fn(), provinces: vi.fn(), municipalities: vi.fn(), forecast: vi.fn() },
 }));
 import { api } from './api';
 
 describe('App', () => {
   beforeEach(() => {
     vi.mocked(api.status).mockResolvedValue({ ready: true, runTime: '2026-12-11T00:00:00Z' });
+    vi.mocked(api.overview).mockResolvedValue([]);
     vi.mocked(api.municipalities).mockResolvedValue([
       { ine: '18087', name: 'Granada', lat: 37.1, lon: -3.6, altitude: 693 },
     ]);
@@ -58,27 +59,36 @@ describe('App', () => {
     expect(await screen.findByText(/aún no disponibles/)).toBeInTheDocument();
   });
 
-  it('fetches the forecast once for 7 days and renders the five charts', async () => {
+  it('fetches the forecast once for 7 days and renders one chart per tab', async () => {
     await openGranada();
     expect(api.forecast).toHaveBeenCalledTimes(1);
     expect(vi.mocked(api.forecast).mock.calls[0][0]).toBe('18087');
-    expect(screen.getAllByTestId('chart')).toHaveLength(5);
-    for (const t of ['Temperatura', 'Probabilidad de niebla', 'Precipitación', 'Estado del cielo', 'Viento']) {
-      expect(screen.getByRole('heading', { name: new RegExp(t) })).toBeInTheDocument();
+    expect(screen.getAllByTestId('chart')).toHaveLength(1);
+    const user = userEvent.setup();
+    for (const [tab, title] of [
+      ['Temperatura', /Temperatura \(/],
+      ['Niebla', /niebla/],
+      ['Lluvia', /Precipitación/],
+      ['Cielo', /Estado del cielo/],
+      ['Viento', /Viento \(/],
+    ] as const) {
+      await user.click(screen.getByRole('tab', { name: tab }));
+      expect(screen.getByRole('tab', { name: tab })).toHaveAttribute('aria-selected', 'true');
+      expect(screen.getByRole('heading', { name: title })).toBeInTheDocument();
     }
-    expect(screen.getByText(/Altitud 693 m/)).toBeInTheDocument();
+    expect(screen.getByText(/693 m/)).toBeInTheDocument();
     expect(screen.getByText(/\+2\.3 °C/)).toBeInTheDocument();
   });
 
   it('changing the number of days slices the data locally without new requests', async () => {
     const user = await openGranada();
     const points = () => screen.getAllByTestId('chart').map((c) => Number(c.getAttribute('data-points')));
-    expect(points()).toEqual([72, 72, 72, 72, 72]); // 3 días por defecto
+    expect(points()).toEqual([72]); // 3 días por defecto
     const group = screen.getByRole('group', { name: 'Días de previsión' });
     await user.click(within(group).getByRole('button', { name: '1' }));
-    expect(points()).toEqual([24, 24, 24, 24, 24]);
+    expect(points()).toEqual([24]);
     await user.click(within(group).getByRole('button', { name: '7' }));
-    expect(points()).toEqual([168, 168, 168, 168, 168]);
+    expect(points()).toEqual([168]);
     expect(api.forecast).toHaveBeenCalledTimes(1);
   });
 
@@ -92,8 +102,10 @@ describe('App', () => {
     expect(screen.queryByText(/pasos de 6 h/)).not.toBeInTheDocument();
   });
 
-  it('shows server warnings and API errors', async () => {
-    await openGranada();
+  it('shows server warnings only when low-resolution days are visible', async () => {
+    const user = await openGranada();
+    expect(screen.queryByText('aviso del servidor')).not.toBeInTheDocument();
+    await user.click(within(screen.getByRole('group', { name: 'Días de previsión' })).getByRole('button', { name: '7' }));
     expect(screen.getByText('aviso del servidor')).toBeInTheDocument();
   });
 

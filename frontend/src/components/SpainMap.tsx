@@ -5,16 +5,21 @@ import { feature } from 'topojson-client';
 import type { FeatureCollection, Geometry } from 'geojson';
 import type { Topology } from 'topojson-specification';
 
+import { tempColor } from '../lib/weather';
+
 interface Props {
   selected: string | null;
   onSelect: (code: string, name: string) => void;
+  /** Temperatura máx. por código de provincia para colorear el mapa. */
+  values?: Record<string, number>;
+  marker?: { lat: number; lon: number } | null;
 }
 
 type Props2 = { name: string };
 const W = 620;
 const H = 540;
 
-export function SpainMap({ selected, onSelect }: Props) {
+export function SpainMap({ selected, onSelect, values, marker }: Props) {
   const [data, setData] = useState<FeatureCollection<Geometry, Props2> | null>(null);
   const [hover, setHover] = useState<string | null>(null);
 
@@ -26,8 +31,8 @@ export function SpainMap({ selected, onSelect }: Props) {
       });
   }, []);
 
-  const { paths, border } = useMemo(() => {
-    if (!data) return { paths: [], border: '' };
+  const { paths, border, project } = useMemo(() => {
+    if (!data) return { paths: [], border: '', project: null };
     const projection = geoConicConformalSpain();
     projection.fitExtent(
       [
@@ -44,29 +49,51 @@ export function SpainMap({ selected, onSelect }: Props) {
         d: path(f) ?? '',
       })),
       border: projection.getCompositionBorders(),
+      project: (lat: number, lon: number) => projection([lon, lat]),
     };
   }, [data]);
 
   const hovered = paths.find((p) => p.code === hover);
+  const hoveredValue = hovered ? values?.[hovered.code] : undefined;
+  const pin = marker && project ? project(marker.lat, marker.lon) : null;
 
   return (
     <div className="map-wrap">
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Mapa de provincias de España">
-        {paths.map((p) => (
-          <path
-            key={p.code}
-            d={p.d}
-            className={'prov' + (p.code === selected ? ' selected' : '')}
-            onMouseEnter={() => setHover(p.code)}
-            onMouseLeave={() => setHover(null)}
-            onClick={() => onSelect(p.code, p.name)}
-          >
-            <title>{p.name}</title>
-          </path>
-        ))}
+        {paths.map((p) => {
+          const v = values?.[p.code];
+          return (
+            <path
+              key={p.code}
+              d={p.d}
+              className={'prov' + (p.code === selected ? ' selected' : '')}
+              style={v !== undefined ? { fill: tempColor(v) } : undefined}
+              onMouseEnter={() => setHover(p.code)}
+              onMouseLeave={() => setHover(null)}
+              onClick={() => onSelect(p.code, p.name)}
+            >
+              <title>{p.name}</title>
+            </path>
+          );
+        })}
         {border && <path d={border} className="canarias-border" />}
+        {pin && (
+          <g className="pin" transform={`translate(${pin[0]},${pin[1]})`} pointerEvents="none">
+            <circle r="9" className="pin-halo" />
+            <circle r="4.5" className="pin-dot" />
+          </g>
+        )}
       </svg>
-      <div className="map-hint">{hovered ? hovered.name : 'Selecciona una provincia'}</div>
+      <div className="map-hint">
+        {hovered ? (
+          <>
+            <strong>{hovered.name}</strong>
+            {hoveredValue !== undefined && <> · máx. {Math.round(hoveredValue)} °C</>}
+          </>
+        ) : (
+          'Selecciona una provincia'
+        )}
+      </div>
     </div>
   );
 }

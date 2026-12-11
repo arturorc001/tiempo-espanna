@@ -32,6 +32,25 @@ class ApiControllerTest {
     @MockBean
     ForecastService forecasts;
 
+    @MockBean
+    es.tiempo.forecast.OverviewService overview;
+
+    @Test
+    void overviewReturnsProvinceSummaries() throws Exception {
+        when(overview.overview()).thenReturn(List.of(new es.tiempo.forecast.OverviewService.ProvinceOverview(
+                "18", "Granada", "Granada", List.of(new es.tiempo.forecast.OverviewService.DayValue(
+                        java.time.LocalDate.of(2026, 12, 11), 3, 14, 0)))));
+        mvc.perform(get("/api/overview")).andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].code").value("18"))
+                .andExpect(jsonPath("$[0].days[0].tempMax").value(14.0));
+    }
+
+    @Test
+    void overviewIs503WhenNotReady() throws Exception {
+        when(overview.overview()).thenThrow(new DataNotReadyException());
+        mvc.perform(get("/api/overview")).andExpect(status().isServiceUnavailable());
+    }
+
     @Test
     void statusReportsNotReadyBeforeFirstRun() throws Exception {
         mvc.perform(get("/api/status")).andExpect(status().isOk()).andExpect(jsonPath("$.ready").value(false));

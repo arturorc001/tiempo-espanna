@@ -28,6 +28,7 @@ cd frontend && npm test        # Vitest + Testing Library: mapa, buscador, gráf
 - `GET /api/provinces`
 - `GET /api/provinces/{code}/municipalities?q=&limit=`
 - `GET /api/municipalities/{ine}/forecast?days=1..7`
+- `GET /api/overview` — tmín/tmáx/lluvia de 7 días en la capital de cada provincia (colorea el mapa)
 
 ## Notas del modelo
 
