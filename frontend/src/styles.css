@@ -121,3 +121,21 @@ main { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .synoptic-box svg { width: 100%; height: auto; display: block; border: 1px solid var(--border); border-radius: 8px; }
 .synoptic-msg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 16px; background: rgba(255,255,255,.75); color: #475569; font-size: 13px; border-radius: 8px; }
 .synoptic-note { margin: 8px 0 0; line-height: 1.4; }
+
+/* Tema oscuro de página; las tarjetas se mantienen claras */
+:root { background: #0b1220; }
+body { background: radial-gradient(1200px 500px at 50% -100px, #1e3a8a55, transparent), #0b1220; color: #e2e8f0; min-height: 100vh; }
+.brand h1 { color: #f1f5f9; }
+.brand .muted, .topbar .muted { color: #94a3b8; }
+.pages { display: flex; justify-content: center; gap: 6px; margin: 4px auto 22px; padding: 5px; width: fit-content; max-width: 100%; overflow-x: auto; background: #111a2e; border: 1px solid #1e293b; border-radius: 14px; }
+.pages button { border: 0; background: transparent; color: #94a3b8; font-weight: 600; font-size: 14px; padding: 9px 20px; border-radius: 10px; cursor: pointer; white-space: nowrap; }
+.pages button:hover { color: #e2e8f0; }
+.pages button.on { background: var(--primary); color: #fff; box-shadow: 0 2px 10px rgba(37,99,235,.45); }
+.center-col { display: flex; flex-direction: column; gap: 16px; width: 100%; max-width: 620px; margin: 0 auto; min-width: 0; }
+.center-col.wide { max-width: 980px; }
+.back { align-self: flex-start; background: #111a2e; color: #cbd5e1; border: 1px solid #1e293b; border-radius: 10px; padding: 8px 14px; cursor: pointer; font-size: 13px; font-weight: 600; }
+.back:hover { background: #1a2742; }
+.synoptic { margin-top: 0; padding-top: 0; border-top: 0; }
+@media (max-width: 600px) { .pages button { padding: 8px 12px; font-size: 13px; } .pages { margin-bottom: 14px; } }
+.card, .day-card, .synoptic { color: #0f172a; }
+.center-col .placeholder { color: #64748b; }

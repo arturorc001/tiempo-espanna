@@ -46,10 +46,11 @@ describe('App', () => {
   }
 
   it('shows the placeholder until a province and municipality are chosen', async () => {
+    const user = userEvent.setup();
     render(<App />);
-    expect(screen.getByText(/Elige una provincia/)).toBeInTheDocument();
     expect(screen.queryByLabelText('Buscar municipio')).not.toBeInTheDocument();
-    await userEvent.click(screen.getByText('mapa-granada'));
+    await user.click(screen.getByText('mapa-granada'));
+    expect(screen.getByRole('tab', { name: 'Provincias' })).toHaveAttribute('aria-selected', 'true');
     expect(await screen.findByLabelText('Buscar municipio')).toBeInTheDocument();
   });
 
@@ -127,10 +128,11 @@ describe('App', () => {
     expect(vi.mocked(api.forecast).mock.calls[0][0]).toBe('18087');
   });
 
-  it('selecting another province clears the previous forecast', async () => {
+  it('shows only the forecast after choosing a municipality and goes back to provinces', async () => {
     const user = await openGranada();
-    await user.click(screen.getByText('mapa-granada'));
+    expect(screen.queryByText('mapa-granada')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /Volver a provincias/ }));
     expect(screen.queryByTestId('chart')).not.toBeInTheDocument();
-    expect(screen.getByText(/Elige una provincia/)).toBeInTheDocument();
+    expect(screen.getByText('mapa-granada')).toBeInTheDocument();
   });
 });

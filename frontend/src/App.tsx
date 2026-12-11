@@ -19,6 +19,14 @@ import {
   windOption,
 } from './charts/options';
 
+type PageId = 'temp' | 'prov' | 'fronts';
+
+const PAGES: { id: PageId; label: string }[] = [
+  { id: 'temp', label: 'Temperaturas' },
+  { id: 'prov', label: 'Provincias' },
+  { id: 'fronts', label: 'Mapa de frentes' },
+];
+
 type TabId = 'temp' | 'fog' | 'precip' | 'sky' | 'wind';
 
 const TABS: { id: TabId; label: string; title: string }[] = [
@@ -55,6 +63,14 @@ export function App() {
   const [days, setDays] = useState(3);
   const [tab, setTab] = useState<TabId>('temp');
   const [mapDay, setMapDay] = useState(0);
+  const [page, setPage] = useState<PageId>('temp');
+
+  const goTo = (p: PageId) => {
+    setPage(p);
+    setMuni(null);
+    setForecast(null);
+    setError(null);
+  };
 
   useEffect(() => {
     api.status().then(setStatus).catch(() => setStatus({ ready: false }));
@@ -103,7 +119,16 @@ export function App() {
   }, [overview, mapDay]);
 
   const m = forecast?.municipality;
-  const marker = m ? { lat: m.lat, lon: m.lon } : null;
+  const dayChips =
+    mapDates.length > 0 ? (
+      <div className="chips" role="group" aria-label="Día del mapa">
+        {mapDates.map((date, i) => (
+          <button key={date} type="button" className={'chip' + (i === mapDay ? ' on' : '')} onClick={() => setMapDay(i)}>
+            {i === 0 ? 'Hoy' : shortDay(date).weekday}
+          </button>
+        ))}
+      </div>
+    ) : null;
   const activeTab = TABS.find((t) => t.id === tab)!;
   const chartHeight = 380;
 
@@ -135,30 +160,30 @@ export function App() {
         </div>
       </header>
 
-      <div className="layout">
-        <aside>
+      <nav className="pages" role="tablist" aria-label="Secciones">
+        {PAGES.map((p) => (
+          <button key={p.id} role="tab" type="button" aria-selected={!muni && p.id === page} className={!muni && p.id === page ? 'on' : ''} onClick={() => goTo(p.id)}>
+            {p.label}
+          </button>
+        ))}
+      </nav>
+
+      {!muni && (page === 'temp' || page === 'prov') && (
+        <div className="center-col">
           <section className="card map-card">
             <div className="card-head">
               <h2>Máximas por provincia</h2>
               <span className="muted small">capital de provincia</span>
             </div>
-            {mapDates.length > 0 && (
-              <div className="chips" role="group" aria-label="Día del mapa">
-                {mapDates.map((date, i) => (
-                  <button key={date} type="button" className={'chip' + (i === mapDay ? ' on' : '')} onClick={() => setMapDay(i)}>
-                    {i === 0 ? 'Hoy' : shortDay(date).weekday}
-                  </button>
-                ))}
-              </div>
-            )}
+            {dayChips}
             <SpainMap
               selected={province?.code ?? null}
               values={values}
-              marker={marker}
+              marker={null}
               onSelect={(code, name) => {
                 setProvince({ code, name });
-                setMuni(null);
                 setForecast(null);
+                setPage('prov');
               }}
             />
             {values && (
@@ -171,32 +196,44 @@ export function App() {
                 </div>
               </div>
             )}
-            <SynopticMap date={mapDates[mapDay] ?? null} />
           </section>
-          {province && (
+          {page === 'prov' && !province && (
+            <div className="card placeholder">
+              <span className="big" aria-hidden>
+                🗺️
+              </span>
+              <p>Selecciona una provincia en el mapa.</p>
+            </div>
+          )}
+          {page === 'prov' && province && (
             <section className="card">
               <h2>{province.name}</h2>
               <MunicipalitySearch province={province.code} onSelect={setMuni} />
             </section>
           )}
-        </aside>
+        </div>
+      )}
 
-        <main>
-          {!muni && (
-            <div className="card placeholder">
-              <span className="big" aria-hidden>
-                🗺️
-              </span>
-              <p>Elige una provincia en el mapa y busca un municipio para ver su previsión.</p>
-            </div>
-          )}
+      {!muni && page === 'fronts' && (
+        <div className="center-col wide">
+          <section className="card map-card">
+            {dayChips}
+            <SynopticMap date={mapDates[mapDay] ?? null} />
+          </section>
+        </div>
+      )}
+
+      {muni && (
+        <div className="center-col wide">
+          <button type="button" className="back" onClick={() => goTo('prov')}>
+            ← Volver a provincias
+          </button>
           {loading && (
             <div className="card skeleton" aria-busy="true">
               Cargando previsión…
             </div>
           )}
           {error && <div className="card error">{error}</div>}
-
           {muni && forecast && m && options && (
             <>
               <section className="card">
@@ -281,8 +318,8 @@ export function App() {
               </section>
             </>
           )}
-        </main>
-      </div>
+        </div>
+      )}
     </div>
   );
 }
