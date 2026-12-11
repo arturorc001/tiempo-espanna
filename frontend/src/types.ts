@@ -1,0 +1,65 @@
+export interface Province {
+  code: string;
+  name: string;
+}
+
+export interface MunicipalityItem {
+  ine: string;
+  name: string;
+  lat: number;
+  lon: number;
+  altitude: number;
+}
+
+export type PrecipType = 'none' | 'rain' | 'snow' | 'sleet';
+export type Sky = 'CLEAR' | 'PARTLY_CLOUDY' | 'OVERCAST';
+
+export interface Hour {
+  time: string;
+  hour: number;
+  stepResolutionHours: number;
+  temperature: number;
+  fogProbability: number;
+  precipMm: number;
+  snowMm: number;
+  snowFraction: number;
+  precipType: PrecipType;
+  cloudCover: number;
+  sky: Sky;
+  skyLabel: string;
+  windSpeedKmh: number;
+  windDirection: number;
+  windSector: string;
+}
+
+export interface Day {
+  date: string;
+  lowResolution: boolean;
+  tempMin: number;
+  tempMax: number;
+  precipTotalMm: number;
+  snowTotalMm: number;
+  hours: Hour[];
+}
+
+export interface Forecast {
+  municipality: {
+    ine: string;
+    name: string;
+    province: string;
+    timeZone: string;
+    lat: number;
+    lon: number;
+    altitude: number;
+    modelAltitude: number;
+    temperatureAdjustment: number;
+  };
+  run: { runTime: string; maxStepHours: number; hourlyStepLimit: number };
+  warnings: string[];
+  days: Day[];
+}
+
+export interface Status {
+  ready: boolean;
+  runTime?: string;
+}
