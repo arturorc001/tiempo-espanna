@@ -18,6 +18,10 @@ export function hour(day: number, h: number, over: Partial<Hour> = {}): Hour {
     windSpeedKmh: 10,
     windDirection: 0,
     windSector: 'N',
+    t850: 8,
+    t500: -20,
+    z500: 5600,
+    z500Anomaly: 20,
     ...over,
   };
 }

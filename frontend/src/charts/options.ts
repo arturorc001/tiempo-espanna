@@ -187,3 +187,56 @@ export function windOption(days: Day[]): EChartsOption {
     ],
   };
 }
+
+export type UpperKey = 't850' | 't500' | 'z500Anomaly';
+
+export function hasUpperAir(days: Day[]): boolean {
+  return days.length > 0 && days[0].hours.length > 0 && days[0].hours[0].t850 != null;
+}
+
+/** Serie continua de un nivel de presión; la anomalía usa colores según signo. */
+export function upperAirOption(days: Day[], key: UpperKey): EChartsOption {
+  const tl = buildTimeline(days);
+  const anomaly = key === 'z500Anomaly';
+  const unit = anomaly ? 'gpm' : '°C';
+  const base = baseOption(tl, unit);
+  const val = (i: number) => {
+    const v = tl.hours[i][key];
+    return v == null ? null : Number(v.toFixed(anomaly ? 0 : 1));
+  };
+  const data = tl.hours.map((_, i) => val(i));
+  const color = anomaly ? '#8b5cf6' : key === 't850' ? '#f97316' : '#0ea5e9';
+  return {
+    ...base,
+    tooltip: {
+      trigger: 'axis',
+      formatter: (p: any) => {
+        const h = tl.hours[p[0].dataIndex];
+        const v = h[key];
+        const extra = anomaly && h.z500 != null ? `<br/>Z500: ${Math.round(h.z500)} gpm` : '';
+        return `${tooltipTitle(h)}<br/><b>${v == null ? '—' : `${anomaly && v > 0 ? '+' : ''}${v.toFixed(anomaly ? 0 : 1)} ${unit}`}</b>${extra}`;
+      },
+    },
+    visualMap: anomaly
+      ? {
+          show: false,
+          dimension: 1,
+          pieces: [
+            { lte: -1, color: '#2563eb' },
+            { gt: -1, color: '#ef4444' },
+          ],
+        }
+      : undefined,
+    series: [
+      {
+        type: 'line',
+        smooth: true,
+        showSymbol: false,
+        data,
+        lineStyle: { color: anomaly ? undefined : color, width: 2 },
+        areaStyle: { color: anomaly ? undefined : `${color}26`, opacity: anomaly ? 0.2 : 1 },
+        markLine: { silent: true, symbol: 'none', data: [{ yAxis: 0 }], lineStyle: { color: '#64748b', type: 'dashed' }, label: { show: false } },
+      },
+    ],
+  };
+}

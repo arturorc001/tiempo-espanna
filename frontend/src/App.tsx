@@ -16,6 +16,8 @@ import {
   precipitationOption,
   skyOption,
   temperatureOption,
+  upperAirOption,
+  hasUpperAir,
   windOption,
 } from './charts/options';
 
@@ -27,7 +29,7 @@ const PAGES: { id: PageId; label: string }[] = [
   { id: 'fronts', label: 'Mapa de frentes' },
 ];
 
-type TabId = 'temp' | 'fog' | 'precip' | 'sky' | 'wind';
+type TabId = 'temp' | 'fog' | 'precip' | 'sky' | 'wind' | 't850' | 't500' | 'z500';
 
 const TABS: { id: TabId; label: string; title: string }[] = [
   { id: 'temp', label: 'Temperatura', title: 'Temperatura (°C)' },
@@ -35,6 +37,9 @@ const TABS: { id: TabId; label: string; title: string }[] = [
   { id: 'precip', label: 'Lluvia', title: 'Precipitación (mm/h) y total diario' },
   { id: 'sky', label: 'Cielo', title: 'Estado del cielo' },
   { id: 'wind', label: 'Viento', title: 'Viento (km/h) y dirección de procedencia' },
+  { id: 't850', label: 'T 850 hPa', title: 'Temperatura a 850 hPa (°C, ~1500 m)' },
+  { id: 't500', label: 'T 500 hPa', title: 'Temperatura a 500 hPa (°C, ~5500 m)' },
+  { id: 'z500', label: 'Anomalía Z500', title: 'Anomalía de geopotencial a 500 hPa (gpm)' },
 ];
 
 function Legend({ items }: { items: [string, string][] }) {
@@ -91,6 +96,8 @@ export function App() {
   }, [muni]);
 
   const visible = useMemo(() => forecast?.days.slice(0, days) ?? [], [forecast, days]);
+  const upper = hasUpperAir(visible);
+  const tabs = TABS.filter((t) => upper || !['t850', 't500', 'z500'].includes(t.id));
   const lowRes = visible.some((d) => d.lowResolution);
 
   const options = useMemo(
@@ -102,6 +109,9 @@ export function App() {
             precip: precipitationOption(visible),
             sky: skyOption(visible),
             wind: windOption(visible),
+            t850: upperAirOption(visible, 't850'),
+            t500: upperAirOption(visible, 't500'),
+            z500: upperAirOption(visible, 'z500Anomaly'),
           }
         : null,
     [visible],
@@ -271,7 +281,7 @@ export function App() {
 
               <section className="card">
                 <div className="tabs" role="tablist" aria-label="Gráficos">
-                  {TABS.map((t) => (
+                  {tabs.map((t) => (
                     <button
                       key={t.id}
                       role="tab"
@@ -290,6 +300,9 @@ export function App() {
                     <Chart option={options[tab]} height={chartHeight} />
                   </div>
                 </div>
+                {tab === 'z500' && (
+                  <div className="muted small">Anomalía aproximada respecto a una climatología simplificada (latitud y época del año): ECMWF Open Data no incluye climatología. Rojo = más alto de lo normal (dorsal/aire cálido), azul = más bajo (vaguada/aire frío).</div>
+                )}
                 {tab === 'fog' && <div className="muted small">Índice heurístico (no existe visibilidad en los datos abiertos).</div>}
                 {tab === 'precip' && (
                   <Legend

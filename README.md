@@ -36,3 +36,8 @@ cd frontend && npm test        # Vitest + Testing Library: mapa, buscador, gráf
 - Pasos de 3 h hasta 144 h y 6 h después (solo pasadas 00/12 UTC llegan a 7 días): los valores horarios se interpolan y los días 6–7 se avisan como más inciertos.
 - Temperatura corregida por altitud (−6,5 K/km) respecto a la altitud del modelo en la rejilla.
 - La probabilidad de niebla es un índice heurístico (no hay visibilidad en los datos abiertos).
+
+## Niveles de presión (850/500 hPa)
+
+La ficha del municipio incluye tres gráficos adicionales: temperatura a 850 hPa, temperatura a 500 hPa y anomalía de geopotencial a 500 hPa. Se descargan (`t` y `gh` en `pl`) tras cada pasada y se rellenan también en pasadas ya cargadas. ECMWF Open Data no incluye climatología: la anomalía se calcula contra una climatología simplificada (latitud y día del año, `Z500Climatology`), por lo que es orientativa. Si la pasada no tiene estos campos, las pestañas no se muestran.
+

@@ -7,6 +7,8 @@ import es.tiempo.forecast.ForecastResult.RunInfo;
 import es.tiempo.geo.Municipality;
 import es.tiempo.geo.Province;
 import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
 import java.time.LocalDate;
 import java.time.ZonedDateTime;
 import java.util.ArrayList;
@@ -139,7 +141,9 @@ public class ForecastService {
                 round1(t), fogProbability(t, td, windMs, lcc, precip, z.getHour()),
                 round2(precip), round2(snowMm), round2(snowFraction), precipType,
                 cloud, sky, skyLabel,
-                round1(windMs * 3.6), dir, sector);
+                round1(windMs * 3.6), dir, sector,
+                upper(s.t850, s, h, true), upper(s.t500, s, h, true), upper(s.z500, s, h, false),
+                upper(s.z500a, s, h, false));
     }
 
     /**
@@ -174,7 +178,26 @@ public class ForecastService {
             s.tp[i] = g.bilinear(ds.field("tp", step), m.lat(), m.lon()) * 1000;
             s.sf[i] = g.bilinear(ds.field("sf", step), m.lat(), m.lon()) * 1000;
         }
+        s.hasUpper = ds.steps().stream().allMatch(st -> ds.field("t850", st) != null && ds.field("t500", st) != null
+                && ds.field("gh500", st) != null);
+        if (s.hasUpper) {
+            for (int i = 0; i < n; i++) {
+                final int step = s.steps[i];
+                s.t850[i] = g.bilinear(ds.field("t850", step), m.lat(), m.lon()) - 273.15;
+                s.t500[i] = g.bilinear(ds.field("t500", step), m.lat(), m.lon()) - 273.15;
+                s.z500[i] = g.bilinear(ds.field("gh500", step), m.lat(), m.lon());
+                final Instant valid = ds.runTime().plusSeconds(step * 3600L);
+                s.z500a[i] = s.z500[i] - Z500Climatology.mean(m.lat(), valid.atZone(ZoneOffset.UTC).getDayOfYear());
+            }
+        }
         return s;
+    }
+
+    private static Double upper(double[] y, Series s, double h, boolean smooth) {
+        if (!s.hasUpper) {
+            return null;
+        }
+        return round1(smooth ? hermite(s.steps, y, h) : linear(s.steps, y, h));
     }
 
     private static int interval(int[] steps, double h) {
@@ -218,7 +241,8 @@ public class ForecastService {
 
     private static final class Series {
         final int[] steps;
-        final double[] t, td, u, v, tcc, lcc, tp, sf;
+        final double[] t, td, u, v, tcc, lcc, tp, sf, t850, t500, z500, z500a;
+        boolean hasUpper;
 
         Series(int n) {
             steps = new int[n];
@@ -230,6 +254,10 @@ public class ForecastService {
             lcc = new double[n];
             tp = new double[n];
             sf = new double[n];
+            t850 = new double[n];
+            t500 = new double[n];
+            z500 = new double[n];
+            z500a = new double[n];
         }
     }
 }

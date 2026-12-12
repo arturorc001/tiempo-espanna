@@ -30,6 +30,10 @@ export interface Hour {
   windSpeedKmh: number;
   windDirection: number;
   windSector: string;
+  t850: number | null;
+  t500: number | null;
+  z500: number | null;
+  z500Anomaly: number | null;
 }
 
 export interface Day {

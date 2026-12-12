@@ -72,6 +72,9 @@ describe('App', () => {
       ['Lluvia', /Precipitación/],
       ['Cielo', /Estado del cielo/],
       ['Viento', /Viento \(/],
+      ['T 850 hPa', /850 hPa/],
+      ['T 500 hPa', /500 hPa \(°C/],
+      ['Anomalía Z500', /Anomalía de geopotencial/],
     ] as const) {
       await user.click(screen.getByRole('tab', { name: tab }));
       expect(screen.getByRole('tab', { name: tab })).toHaveAttribute('aria-selected', 'true');

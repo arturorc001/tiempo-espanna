@@ -8,6 +8,8 @@ import {
   precipitationOption,
   skyOption,
   temperatureOption,
+  upperAirOption,
+  hasUpperAir,
   windOption,
 } from './options';
 import { makeDay } from '../test/fixtures';
@@ -124,5 +126,26 @@ describe('chart options', () => {
     expect(count(1)).toBe(24);
     expect(count(3)).toBe(36);
     expect(count(5)).toBe(40);
+  });
+});
+
+describe('upperAirOption', () => {
+  it('plots the selected level over every hour', () => {
+    const days = [makeDay(0, {}, { t850: 5 }), makeDay(1, {}, { t850: 7 })];
+    const s = series(upperAirOption(days, 't850'));
+    expect(s.data).toHaveLength(48);
+    expect(s.data[0]).toBe(5);
+    expect(s.data[47]).toBe(7);
+  });
+
+  it('rounds the geopotential anomaly to whole gpm and colours by sign', () => {
+    const o: any = upperAirOption([makeDay(0, {}, { z500Anomaly: -42.6 })], 'z500Anomaly');
+    expect(series(o).data[0]).toBe(-43);
+    expect(o.visualMap.pieces).toHaveLength(2);
+  });
+
+  it('detects forecasts without pressure levels', () => {
+    expect(hasUpperAir([makeDay(0)])).toBe(true);
+    expect(hasUpperAir([makeDay(0, {}, { t850: null })])).toBe(false);
   });
 });

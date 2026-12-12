@@ -33,6 +33,7 @@ class ForecastServiceTest {
     private static final class Builder {
         final Map<String, IntToDoubleFunction> f = new HashMap<>();
         double orographyM = 0;
+        boolean upper;
 
         Builder set(String p, IntToDoubleFunction fn) {
             f.put(p, fn);
@@ -62,6 +63,18 @@ class ForecastServiceTest {
                 }
                 fields.put(p, byStep);
             }
+            if (upper) {
+                for (String p : List.of("t850", "t500", "gh500")) {
+                    final Map<Integer, float[]> byStep = new HashMap<>();
+                    final double v = f.getOrDefault(p, s -> "t850".equals(p) ? 283.15 : "t500".equals(p) ? 253.15 : 5700).applyAsDouble(0);
+                    for (int s : steps) {
+                        final float[] a = new float[GRID.size()];
+                        java.util.Arrays.fill(a, (float) v);
+                        byStep.put(s, a);
+                    }
+                    fields.put(p, byStep);
+                }
+            }
             final float[] z = new float[GRID.size()];
             java.util.Arrays.fill(z, (float) (orographyM * 9.80665));
             return new ForecastDataset(RUN, GRID, steps, fields, z);
@@ -78,6 +91,25 @@ class ForecastServiceTest {
 
     private static Municipality muni(double alt) {
         return new Municipality("28079", "Madrid", "28", 40.4, -3.7, alt);
+    }
+
+    @Test
+    void upperAirSeriesAreConvertedAndAnomalyUsesClimatology() {
+        final Builder b = new Builder();
+        b.upper = true;
+        final Hour h = service(b.build()).forecast(muni(0), MADRID, 1).days().get(0).hours().get(3);
+        assertThat(h.t850()).isCloseTo(10.0, offset(0.11));
+        assertThat(h.t500()).isCloseTo(-20.0, offset(0.11));
+        assertThat(h.z500()).isCloseTo(5700.0, offset(0.5));
+        // diciembre a 40 °N: climatología ~5590 gpm
+        assertThat(h.z500Anomaly()).isBetween(60.0, 160.0);
+    }
+
+    @Test
+    void upperAirIsNullWhenRunHasNoPressureLevels() {
+        final Hour h = service(new Builder().build()).forecast(muni(0), MADRID, 1).days().get(0).hours().get(0);
+        assertThat(h.t850()).isNull();
+        assertThat(h.z500Anomaly()).isNull();
     }
 
     @Test

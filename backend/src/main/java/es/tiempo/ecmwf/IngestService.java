@@ -37,6 +37,14 @@ public class IngestService {
 
     private static final Logger log = LoggerFactory.getLogger(IngestService.class);
     private static final int CANDIDATE_RUNS = 4;
+    /** Nombre guardado -> {param, nivel hPa}. */
+    private static final Map<String, String[]> UPPER = new java.util.LinkedHashMap<>();
+
+    static {
+        UPPER.put("t850", new String[] {"t", "850"});
+        UPPER.put("t500", new String[] {"t", "500"});
+        UPPER.put("gh500", new String[] {"gh", "500"});
+    }
 
     private final EcmwfClient client;
     private final ForecastStore store;
@@ -83,6 +91,7 @@ public class IngestService {
         }
         try {
             pollRuns();
+            ensureUpper();
             ensureSynoptic();
         } catch (Exception e) {
             if (e instanceof InterruptedException) {
@@ -91,6 +100,65 @@ public class IngestService {
             log.error("Error al ingerir pasada de ECMWF", e);
         } finally {
             lock.unlock();
+        }
+    }
+
+    private void ensureUpper() throws InterruptedException {
+        final Optional<Instant> run = holder.get().map(d -> d.runTime());
+        if (run.isEmpty()) {
+            return;
+        }
+        try {
+            if (ingestUpper(run.get())) {
+                holder.set(store.load(run.get()));
+            }
+        } catch (InterruptedException e) {
+            throw e;
+        } catch (Exception e) {
+            log.error("Error al ingerir niveles de presión (850/500 hPa)", e);
+        }
+    }
+
+    /** Descarga t850, t500 y gh500 que falten de la pasada. Devuelve true si guardó algo. */
+    boolean ingestUpper(Instant run) throws Exception {
+        final List<Integer> steps = client.steps().stream()
+                .filter(s -> UPPER.keySet().stream().anyMatch(n -> !store.hasField(run, n, s))).toList();
+        if (steps.isEmpty()) {
+            return false;
+        }
+        log.info("Descargando niveles de presión para {} pasos de {}", steps.size(), run);
+        final ExecutorService pool = Executors.newFixedThreadPool(props.ecmwf().downloadThreads());
+        try {
+            final List<Future<?>> tasks = new ArrayList<>();
+            for (int step : steps) {
+                tasks.add(pool.submit(() -> {
+                    ingestUpperStep(run, step);
+                    return null;
+                }));
+            }
+            for (Future<?> f : tasks) {
+                f.get();
+            }
+        } finally {
+            pool.shutdownNow();
+        }
+        return true;
+    }
+
+    private void ingestUpperStep(Instant run, int step) throws IOException, InterruptedException {
+        final List<IndexEntry> index = client.fetchIndex(run, step)
+                .orElseThrow(() -> new IOException("Índice no disponible para paso " + step));
+        for (Map.Entry<String, String[]> u : UPPER.entrySet()) {
+            if (store.hasField(run, u.getKey(), step)) {
+                continue;
+            }
+            final String[] spec = u.getValue();
+            final IndexEntry entry = index.stream()
+                    .filter(e -> "pl".equals(e.levtype()) && spec[0].equals(e.param()) && spec[1].equals(e.levelist()))
+                    .findFirst()
+                    .orElseThrow(() -> new IOException("%s no encontrado en paso %d".formatted(u.getKey(), step)));
+            final Grib2Field field = Grib2Reader.read(client.fetchRange(run, step, entry));
+            store.saveField(run, u.getKey(), step, store.grid().crop(field));
         }
     }
 
@@ -166,6 +234,7 @@ public class IngestService {
         }
         store.markComplete(run);
         holder.set(store.load(run));
+        ensureUpper();
         store.deleteOldRuns(props.ingest().keepRuns());
         log.info("Pasada {} ingerida en {} s", run, Duration.ofNanos(System.nanoTime() - t0).toSeconds());
     }

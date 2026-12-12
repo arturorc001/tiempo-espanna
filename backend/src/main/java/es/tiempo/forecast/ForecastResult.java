@@ -28,11 +28,14 @@ public record ForecastResult(
     /**
      * Valores de una hora local. {@code precipMm} es lo acumulado en la hora que empieza a {@code time};
      * {@code snowFraction} es la parte de esa precipitación que cae como nieve (0–1).
+     * {@code t850}/{@code t500} (°C), {@code z500} (gpm) y {@code z500Anomaly} (gpm, respecto a una climatología
+     * simplificada) son nulos si la pasada cargada no incluye niveles de presión.
      */
     public record Hour(OffsetDateTime time, int hour, int stepResolutionHours,
                        double temperature, int fogProbability,
                        double precipMm, double snowMm, double snowFraction, String precipType,
                        int cloudCover, String sky, String skyLabel,
-                       double windSpeedKmh, int windDirection, String windSector) {
+                       double windSpeedKmh, int windDirection, String windSector,
+                       Double t850, Double t500, Double z500, Double z500Anomaly) {
     }
 }
